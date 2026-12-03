@@ -26,8 +26,14 @@ router.post("/api/evaluate-script", async (req, res) => {
   const lessonFolder = `lesson_${lessonId}`
 
   try {
+    // Ensure filename has .js extension
+    let baseFileName = ansFilename
+    if (!baseFileName.endsWith('.js')) {
+      baseFileName += '.js'
+    }
+
     // First, get the exercise file content
-    const exerciseFile = path.join(sharedFolder, 'exercises', lessonFolder, `${ansFilename}.js`)
+    const exerciseFile = path.join(sharedFolder, 'exercises', lessonFolder, baseFileName)
     const fileContent = await fs.readFile(exerciseFile, "utf-8")
 
     // Execute the user's code in sandbox to get answer and logs
