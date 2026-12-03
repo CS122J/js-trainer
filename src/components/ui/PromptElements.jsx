@@ -71,14 +71,14 @@ const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
   }
 
   const LazyOutputToHTML = lazy(async () => {
-    const testResults = await getAnswer({
+    const result = await getAnswer({
       ansFilename,
       lessonId,
     })
-    console.log('Test Results:', testResults)
+    console.log('Exercise Result:', result)
     return {
       default: () => (
-        <OutputToHTML testResults={testResults} />
+        <OutputToHTML answer={result.answer} log={result.log} testResults={result} />
       ),
     }
   })
@@ -115,7 +115,7 @@ const CodeExample = ({ children }) => {
   )
 }
 
-const OutputToHTML = ({ testResults }) => {
+const OutputToHTML = ({ answer, log, testResults }) => {
   // Handle error cases
   if (testResults?.error) {
     return (
@@ -141,7 +141,23 @@ const OutputToHTML = ({ testResults }) => {
   return (
     <div className="bg-black text-green-400 p-3 rounded-lg text-sm font-medium">
       <pre className="whitespace-pre-wrap break-words">
-        {/* Test Summary */}
+        {/* Answer Output */}
+        {answer && (
+          <>
+            <code className="text-white">{`=== Answer ===\n`}</code>
+            <code>{answer}</code>
+            <code className="text-white">{`\n\n`}</code>
+          </>
+        )}
+
+        {/* Console Logs */}
+        {log && (
+          <>
+            <code className="text-white">{`=== Console Log ===\n${log}\n\n`}</code>
+          </>
+        )}
+
+        {/* Test Results */}
         <code className="text-white">{`=== Test Results ===\n`}</code>
         <code>{`Tests: ${testResults.passedTests}/${testResults.totalTests} passed\n`}</code>
 

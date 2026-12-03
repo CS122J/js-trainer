@@ -26,11 +26,23 @@ router.post("/api/evaluate-script", async (req, res) => {
   const lessonFolder = `lesson_${lessonId}`
 
   try {
+    // First, get the exercise file content
+    const exerciseFile = path.join(sharedFolder, 'exercises', lessonFolder, `${ansFilename}.js`)
+    const fileContent = await fs.readFile(exerciseFile, "utf-8")
+
+    // Execute the user's code in sandbox to get answer and logs
+    const sandboxResult = await evalInSandbox(fileContent)
+    const answer = stringifyAnswer(sandboxResult?.answer)
+    const logsArray = sandboxResult?.logs || []
+    const log = logsArray.map(l => l.message).join("\n")
+
     // Run the Vitest tests for this exercise
     const testResults = await runExerciseTests(lessonFolder, ansFilename)
 
     // Format response for frontend
     res.json({
+      answer,
+      log,
       passed: testResults.passed,
       totalTests: testResults.totalTests,
       passedTests: testResults.passedTests,

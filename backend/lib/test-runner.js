@@ -73,10 +73,18 @@ export async function runExerciseTests(lessonId, exerciseFilename) {
             if (passed) passedTests++
             else failedTests++
 
+            // Extract just the first line of the error message (no stack trace)
+            let errorMessage = null
+            if (test.failureMessages && test.failureMessages.length > 0) {
+              const fullError = test.failureMessages[0]
+              // Take only the first line of the error
+              errorMessage = fullError.split('\n')[0]
+            }
+
             formattedTests.push({
               name: test.title,
               passed,
-              error: test.failureMessages?.[0] || null,
+              error: errorMessage,
             })
           })
         }
