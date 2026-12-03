@@ -1,11 +1,11 @@
-const evaluateScript = async (lessonId, fileName) => {
+const evaluateScript = async ({ lessonId, ansFilename }) => {
   try {
     const response = await fetch("http://localhost:3000/api/evaluate-script", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(lessonId, fileName),
+      body: JSON.stringify({ lessonId, ansFilename }),
     })
     const data = await response.json()
     const result = data

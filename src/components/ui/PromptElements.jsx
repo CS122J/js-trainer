@@ -71,14 +71,14 @@ const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
   }
 
   const LazyOutputToHTML = lazy(async () => {
-    const { answer, log, verification } = await getAnswer({
+    const testResults = await getAnswer({
       ansFilename,
       lessonId,
     })
-    console.log(answer, log, verification)
+    console.log('Test Results:', testResults)
     return {
       default: () => (
-        <OutputToHTML answer={answer} log={log} verification={verification} />
+        <OutputToHTML testResults={testResults} />
       ),
     }
   })
@@ -115,35 +115,63 @@ const CodeExample = ({ children }) => {
   )
 }
 
-const OutputToHTML = ({ answer, log, verification }) => {
+const OutputToHTML = ({ testResults }) => {
+  // Handle error cases
+  if (testResults?.error) {
+    return (
+      <div className="bg-red-100 text-red-700 p-3 rounded-lg font-medium">
+        <pre className="whitespace-pre-wrap break-words">
+          <code>{`Error: ${testResults.error}`}</code>
+        </pre>
+      </div>
+    )
+  }
+
+  // Handle no results
+  if (!testResults) {
+    return (
+      <div className="bg-yellow-100 text-yellow-700 p-3 rounded-lg font-medium">
+        <pre className="whitespace-pre-wrap break-words">
+          <code>No test results available</code>
+        </pre>
+      </div>
+    )
+  }
+
   return (
-    <>
-      {typeof answer === "string" && answer.trim() ? (
-        <div className="bg-black text-green-400 p-3 rounded-lg text-sm font-medium">
-          <pre className="whitespace-pre-wrap break-words">
-            <code>{answer}</code>
-            {log && (
-              <>
-                <code className="text-white">{`\n\n=== Console Log ===\n${log}`}</code>
-              </>
-            )}
-            {verification && (
-              <code className="text-red-500">{`\n\n=== Issues ===\n${verification}`}</code>
-            )}
-            {!verification && (
-              <code className="text-white">{`\n\n=== Passed Validations! ===\n`}</code>
-            )}
-          </pre>
-        </div>
-      ) : (
-        <div className="bg-yellow-100 text-red-500 p-3 rounded-lg font-medium">
-          ERROR! <br />
-          1) Check the Problems tab in VSCode.
-          <br />
-          2) Check the browser console for errors.
-        </div>
-      )}
-    </>
+    <div className="bg-black text-green-400 p-3 rounded-lg text-sm font-medium">
+      <pre className="whitespace-pre-wrap break-words">
+        {/* Test Summary */}
+        <code className="text-white">{`=== Test Results ===\n`}</code>
+        <code>{`Tests: ${testResults.passedTests}/${testResults.totalTests} passed\n`}</code>
+
+        {/* Show all test results */}
+        {testResults.tests && testResults.tests.length > 0 && (
+          <>
+            <code className="text-white">{`\n`}</code>
+            {testResults.tests.map((test, idx) => (
+              <div key={idx}>
+                <code className={test.passed ? 'text-green-400' : 'text-red-500'}>
+                  {test.passed ? '✓' : '✗'} {test.name}
+                </code>
+                {test.error && (
+                  <code className="text-red-500">{`\n  ${test.error}\n`}</code>
+                )}
+                {!test.passed && <code className="text-white">{`\n`}</code>}
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* Overall result message */}
+        <code className="text-white">{`\n`}</code>
+        {testResults.passed ? (
+          <code className="text-green-400">{`✓ All tests passed!\n`}</code>
+        ) : (
+          <code className="text-red-500">{`✗ Some tests failed. Review the errors above.\n`}</code>
+        )}
+      </pre>
+    </div>
   )
 }
 

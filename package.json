@@ -11,7 +11,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "nanoid": "^5.1.16",
@@ -34,6 +36,7 @@
     "globals": "^17.15.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   }
 }

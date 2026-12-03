@@ -26,4 +26,5 @@ dist-ssr
 # directories loaded from API
 src/components/prompts/
 src/verify/
+src/exercises
 # src/exercises/ --> keep exposed for LiveShare purposes
