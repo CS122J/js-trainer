@@ -24,11 +24,3 @@ dist-ssr
 *.sw?
 
 # directories loaded from API
-src/components/prompts/
-
-# directories loaded from API
-src/components/prompts/
-src/verify/
-src/exercises/
-# Track test files for exercises (keep exercise code files local)
-!src/exercises/**/*.test.js
