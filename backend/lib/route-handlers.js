@@ -1,7 +1,7 @@
 import express from "express"
 const router = express.Router()
 import path from "path"
-import archiver from "archiver"
+import { ZipArchive } from "archiver"
 import evalInSandbox from "./eval-in-sandbox.js"
 import { promises as fs } from "fs"
 import {
@@ -67,7 +67,7 @@ router.get("/fetch-exercises", (_, res) => {
   res.setHeader("Content-Disposition", `attachment; filename=${zipFileName}`)
   res.setHeader("Content-Type", "application/zip")
 
-  const archive = archiver("zip", {
+  const archive = new ZipArchive({
     zlib: { level: 9 },
   })
 
