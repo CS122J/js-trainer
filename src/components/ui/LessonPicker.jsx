@@ -41,6 +41,7 @@ const LessonPicker = () => {
         {componentNames.map((component, index) => (
           <button
             key={index}
+            data-lesson-btn={component._id}
             onClick={() => handleButtonClick(component._id)}
             className={`py-1 px-1 rounded-md text-white ${
               selectedComponent === component._id

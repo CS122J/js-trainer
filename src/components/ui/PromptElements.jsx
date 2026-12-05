@@ -1,4 +1,5 @@
-import { useState, lazy, useRef, Suspense } from "react"
+import { useState, lazy, Suspense } from "react"
+import React from "react"
 import evaluateScript from "../../utils/evaluateScript"
 import { nanoid } from "nanoid"
 import AccordionItem from "./Accordion"
@@ -44,14 +45,16 @@ const LessonWrapper = ({ lessonId, lessonTitle, items }) => {
               lessonId: lessonId,
             },
           }
+          const ansFilename = item.props.ansFilename
           return (
             <AccordionItem
               key={nanoid(5)}
+              ansFilename={ansFilename}
               title={item.props.title}
-              isOpen={openItemId === item.key ? true : false}
-              onClick={() => handleAccordionClick(item.key)}
+              isOpen={openItemId === ansFilename ? true : false}
+              onClick={() => handleAccordionClick(ansFilename)}
               answer={item.props.answer}
-              shouldResetState={previousItemId === item.key}
+              shouldResetState={previousItemId === ansFilename}
             >
               <div className="mb-4">{item}</div>
             </AccordionItem>
@@ -67,19 +70,14 @@ const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
   const [hasEvaluated, setHasEvaluated] = useState(false)
   const [originalCode, setOriginalCode] = useState("")
   const [currentCode, setCurrentCode] = useState("")
-  const scrollPositionRef = useRef(0)
 
   const handleEvaluate = async () => {
-    // Save scroll position before evaluation
-    scrollPositionRef.current = window.scrollY
-
     // Reset and fetch new results
     setHasEvaluated(false)
     const result = await getAnswer({
       ansFilename,
       lessonId,
     })
-    console.log('Exercise Result:', result)
     setEvaluationResult(result)
     setHasEvaluated(true)
   }
@@ -95,6 +93,7 @@ const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
       {promptJSX}
       <div className="mt-4">
         <button
+          data-evaluate-btn={ansFilename}
           onClick={handleEvaluate}
           className="px-6 py-2 bg-blue-600 text-white font-semibold rounded shadow hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-75"
         >
