@@ -27,7 +27,7 @@ export async function runExerciseTests(lessonId, exerciseFilename) {
   const testFileName = baseFileName.replace('.js', '.test.js')
   const testFilePath = path.join(
     __dirname,
-    '../../src/exercises',
+    '../../src/tests',
     lessonId,
     testFileName
   )
