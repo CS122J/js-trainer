@@ -6,3 +6,21 @@ describe('03 For Of Loop Obj Keys', () => {
     expect(answer).toBeDefined()
   })
 })
+
+/**
+ * INTERNAL LOGIC CHECKS
+ * Verify the function uses a for..of loop
+ */
+export const internalChecks = [
+  {
+    id: 'has-for-of-loop',
+    type: 'loop-construct',
+    required: 'for..of',
+    prompt: 'Use a for..of loop',
+  },
+  {
+    id: 'has-console-log',
+    type: 'has-console-log',
+    prompt: 'Log values to the console',
+  },
+]

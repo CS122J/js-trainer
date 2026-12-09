@@ -11,6 +11,7 @@ import {
 } from "./stringify.js"
 import { pathToFileURL } from "url"
 import { runExerciseTests } from "./test-runner.js"
+import { runInternalLogicAnalysis } from "./internal-logic-runner.js"
 
 // Path to the shared folder - Differs for PROD DEPLOYED VERSION
 const sharedFolder = path.resolve("./src")
@@ -45,8 +46,11 @@ router.post("/api/evaluate-script", async (req, res) => {
     // Run the Vitest tests for this exercise
     const testResults = await runExerciseTests(lessonFolder, ansFilename)
 
+    // Run internal logic analysis
+    const internalLogicResult = await runInternalLogicAnalysis(exerciseFile, lessonFolder, baseFileName)
+
     // Format response for frontend
-    res.json({
+    const response = {
       answer,
       log,
       passed: testResults.passed,
@@ -55,7 +59,19 @@ router.post("/api/evaluate-script", async (req, res) => {
       failedTests: testResults.failedTests,
       tests: testResults.tests,
       error: testResults.error || null,
-    })
+    }
+
+    // Add internal logic results if available
+    if (internalLogicResult.hasInternalChecks) {
+      response.internalLogic = {
+        passed: internalLogicResult.success && internalLogicResult.analysis?.success,
+        checks: internalLogicResult.analysis?.checkResults || [],
+        executionTrace: internalLogicResult.analysis?.executionTrace || null,
+        errors: internalLogicResult.analysis?.errors || [],
+      }
+    }
+
+    res.json(response)
   } catch (error) {
     console.error("Error evaluating exercise:", error)
     res.status(500).json({

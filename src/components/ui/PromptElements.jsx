@@ -109,6 +109,9 @@ const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
               log={evaluationResult.log}
               testResults={evaluationResult}
             />
+            {evaluationResult.internalLogic && (
+              <InternalLogicCard internalLogic={evaluationResult.internalLogic} />
+            )}
             <TestResultsCard testResults={evaluationResult} />
           </div>
         </Suspense>
@@ -234,6 +237,80 @@ const TestResultsCard = ({ testResults }) => {
           {allPassed
             ? `✓ All ${testResults.totalTests} tests passed!`
             : `✗ ${testResults.failedTests} of ${testResults.totalTests} tests failed`
+          }
+        </p>
+      </div>
+    </div>
+  )
+}
+
+const InternalLogicCard = ({ internalLogic }) => {
+  if (!internalLogic || !internalLogic.checks || internalLogic.checks.length === 0) {
+    return null
+  }
+
+  const allChecksPassed = internalLogic.checks.every((c) => c.passed)
+  const passedCount = internalLogic.checks.filter((c) => c.passed).length
+  const totalCount = internalLogic.checks.length
+
+  return (
+    <div className={`bg-white border-2 shadow rounded-lg p-4 ${
+      allChecksPassed ? 'border-blue-500' : 'border-orange-500'
+    }`}>
+      <h3 className={`text-lg font-bold mb-3 ${
+        allChecksPassed ? 'text-blue-700' : 'text-orange-700'
+      }`}>
+        Internal Logic
+      </h3>
+      
+      <div className="space-y-2">
+        {internalLogic.checks.map((check, idx) => (
+          <div key={idx} className="flex items-start gap-3">
+            <span className={`text-lg font-bold flex-shrink-0 ${
+              check.passed ? 'text-blue-600' : 'text-orange-600'
+            }`}>
+              {check.passed ? '✓' : '✗'}
+            </span>
+            <div className="flex-1">
+              <p className={`font-medium ${
+                check.passed ? 'text-blue-700' : 'text-orange-700'
+              }`}>
+                {check.message}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Execution Trace */}
+      {internalLogic.executionTrace && (
+        <div className="mt-4 pt-3 border-t border-gray-200">
+          <p className="text-sm font-semibold text-gray-700 mb-2">Execution Trace:</p>
+          {internalLogic.executionTrace.consoleLogs && internalLogic.executionTrace.consoleLogs.length > 0 && (
+            <div className="bg-gray-50 p-2 rounded text-sm font-mono mb-2">
+              <p className="text-gray-600 mb-1">Console output:</p>
+              {internalLogic.executionTrace.consoleLogs.map((log, idx) => (
+                <p key={idx} className="text-gray-700">{log}</p>
+              ))}
+            </div>
+          )}
+          <p className="text-sm text-gray-700">
+            Return value: <code className="bg-gray-100 px-2 py-1 rounded">{String(internalLogic.executionTrace.returnValue)}</code>
+          </p>
+        </div>
+      )}
+
+      <div className={`mt-4 pt-3 border-t ${
+        allChecksPassed ? 'border-blue-200' : 'border-orange-200'
+      }`}>
+        <p className={`font-semibold ${
+          allChecksPassed
+            ? 'text-blue-700'
+            : 'text-orange-700'
+        }`}>
+          {allChecksPassed
+            ? `✓ All ${totalCount} checks passed!`
+            : `✗ ${totalCount - passedCount} of ${totalCount} checks failed`
           }
         </p>
       </div>

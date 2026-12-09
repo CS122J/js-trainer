@@ -42,5 +42,3 @@ function makeAnnouncement(movie) {
 }
 /** EXPORT - DO NOT MODIFY **/
 export const answer = makeAnnouncement(movie)
-
-

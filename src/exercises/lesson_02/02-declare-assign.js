@@ -1,6 +1,9 @@
 function declareAssign() {
   // Your solution
-  return "Mark"
+  let myName = "Mark"
+  console.log(myName)
+  myName = "Mark Montoya"
+  return myName
 }
 
 // ** EXPORT — DO NOT MODIFY ** //
