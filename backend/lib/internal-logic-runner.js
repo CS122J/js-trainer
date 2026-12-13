@@ -43,15 +43,12 @@ async function getInternalChecks(lessonFolder, ansFilename) {
       lessonFolder,
       ansFilename.replace('.js', '.checks.js')
     )
-    console.log(`[DEBUG] Looking for internal checks at: ${checksFile}`)
     
     const module = await dynamicImport(checksFile)
     const checks = module.internalChecks || []
-    console.log(`[DEBUG] Found ${checks.length} internal checks in ${ansFilename}`)
     return checks
   } catch (error) {
     // Checks file might not exist
-    console.log(`[DEBUG] Failed to load internal checks from ${ansFilename}:`, error.message)
     return []
   }
 }
@@ -79,17 +76,16 @@ async function getExercisePrompt(lessonFolder, ansFilename) {
  * Run internal logic analysis
  */
 export async function runInternalLogicAnalysis(exerciseFile, lessonFolder, ansFilename) {
+  let previousConsoleLog = null
+  let previousConsoleError = null
+  
   try {
-    console.log(`[DEBUG] Starting internal logic analysis for ${ansFilename}`)
     const sourceCode = await fs.readFile(exerciseFile, 'utf-8')
     const internalChecks = await getInternalChecks(lessonFolder, ansFilename)
     const prompt = await getExercisePrompt(lessonFolder, ansFilename)
 
-    console.log(`[DEBUG] Got ${internalChecks.length} checks, cwd: ${process.cwd()}`)
-
     if (internalChecks.length === 0) {
       // No internal checks defined for this exercise
-      console.log(`[DEBUG] No internal checks for ${ansFilename}`)
       return {
         success: true,
         hasInternalChecks: false,
@@ -99,40 +95,62 @@ export async function runInternalLogicAnalysis(exerciseFile, lessonFolder, ansFi
 
     // Create a promise that will timeout after 10 seconds
     const analysisPromise = (async () => {
-      // Import the evaluator
-      const { evaluateInternalLogic } = await import(
-        '../../src/utils/InternalLogicEvaluator.js'
-      )
+      // Save original console methods to restore after analysis
+      previousConsoleLog = console.log
+      previousConsoleError = console.error
+      
+      try {
+        // Import the evaluator
+        const { evaluateInternalLogic } = await import(
+          '../../src/utils/InternalLogicEvaluator.js'
+        )
 
-      // Get the function reference by dynamically importing the exercise
-      const functionName = getFunctionName(ansFilename)
-      console.log(`[DEBUG] Looking for function: ${functionName} in ${exerciseFile}`)
-      const exerciseModule = await dynamicImport(exerciseFile)
-      console.log(`[DEBUG] Exported names from exercise:`, Object.keys(exerciseModule))
-      const functionRef = exerciseModule[functionName]
-
-      if (!functionRef) {
-        console.error(`[ERROR] Function '${functionName}' not found in exercise file`)
-        return {
-          success: false,
-          hasInternalChecks: true,
-          error: `Function '${functionName}' not found in exercise file`,
+        // Get the function reference by dynamically importing the exercise
+        const functionName = getFunctionName(ansFilename)
+        
+        // Ensure console methods are properly restored before importing
+        // This prevents state leakage from previous evaluations
+        if (console.log !== previousConsoleLog) {
+          console.log = previousConsoleLog
         }
-      }
+        if (console.error !== previousConsoleError) {
+          console.error = previousConsoleError
+        }
+        
+        const exerciseModule = await dynamicImport(exerciseFile)
+        const functionRef = exerciseModule[functionName]
 
-      // Run the analysis
-      const result = await evaluateInternalLogic(
-        sourceCode,
-        functionName,
-        functionRef,
-        internalChecks,
-        prompt
-      )
+        if (!functionRef) {
+          console.error(`[ERROR] Function '${functionName}' not found in exercise file`)
+          return {
+            success: false,
+            hasInternalChecks: true,
+            error: `Function '${functionName}' not found in exercise file`,
+          }
+        }
 
-      return {
-        success: result.success,
-        hasInternalChecks: true,
-        analysis: result,
+        // Run the analysis
+        const result = await evaluateInternalLogic(
+          sourceCode,
+          functionName,
+          functionRef,
+          internalChecks,
+          prompt
+        )
+
+        return {
+          success: result.success,
+          hasInternalChecks: true,
+          analysis: result,
+        }
+      } finally {
+        // Ensure console methods are always restored, even on error
+        if (console.log !== previousConsoleLog && previousConsoleLog) {
+          console.log = previousConsoleLog
+        }
+        if (console.error !== previousConsoleError && previousConsoleError) {
+          console.error = previousConsoleError
+        }
       }
     })()
 
@@ -145,6 +163,15 @@ export async function runInternalLogicAnalysis(exerciseFile, lessonFolder, ansFi
     return await Promise.race([analysisPromise, timeoutPromise])
   } catch (error) {
     console.error(`[ERROR] Internal logic analysis failed:`, error.message)
+    
+    // Ensure console methods are always restored even if analysis fails
+    if (previousConsoleLog && console.log !== previousConsoleLog) {
+      console.log = previousConsoleLog
+    }
+    if (previousConsoleError && console.error !== previousConsoleError) {
+      console.error = previousConsoleError
+    }
+    
     return {
       success: false,
       hasInternalChecks: false,

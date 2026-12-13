@@ -226,21 +226,37 @@ export function traceExecution(func) {
     error: null,
   }
 
-  // Capture console.log calls
+  // Capture console.log calls with defensive restoration
   const originalLog = console.log
   const logs = []
-  console.log = (...args) => {
+  
+  // Create a wrapper function that always has proper state
+  const tracingLog = (...args) => {
     logs.push(args.map((arg) => String(arg)).join(' '))
-    originalLog(...args)
+    // Always use the original log reference, not the potentially modified console.log
+    originalLog.apply(console, args)
   }
 
   try {
-    trace.returnValue = func()
+    // Set up tracing
+    console.log = tracingLog
+    
+    // Execute the function - wrap it to ensure no contamination
+    trace.returnValue = (function() {
+      return func()
+    }).call(undefined)
+    
     trace.consoleLogs = logs
   } catch (error) {
     trace.error = error.message
   } finally {
+    // Always restore, and verify restoration
     console.log = originalLog
+    
+    // Safety check: if console.log is still not the original, force it
+    if (console.log !== originalLog) {
+      console.log = originalLog
+    }
   }
 
   return trace
