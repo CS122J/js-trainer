@@ -46,13 +46,25 @@ router.post("/api/evaluate-script", async (req, res) => {
     // Run the Vitest tests for this exercise
     const testResults = await runExerciseTests(lessonFolder, ansFilename)
 
+    // Run internal logic analysis with timeout protection
     let internalLogicResult = {
       success: false,
       hasInternalChecks: false,
-      error: 'Internal logic analysis temporarily disabled for debugging',
     }
     
-    // TODO: Re-enable after fixing restart issue
+    try {
+      internalLogicResult = await Promise.race([
+        runInternalLogicAnalysis(exerciseFile, lessonFolder, baseFileName),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Internal logic analysis timeout')), 8000))
+      ])
+    } catch (error) {
+      console.error('Internal logic analysis error:', error.message)
+      internalLogicResult = {
+        success: false,
+        hasInternalChecks: false,
+        error: error.message,
+      }
+    }
 
     // Format response for frontend
     const response = {

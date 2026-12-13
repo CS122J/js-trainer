@@ -1,7 +1,7 @@
 export function declareAssign() {
   // Your solution
   let myName
-  myName = "Mark"
+  myName = "Frank"
   console.log(myName)
   myName = "Mark Montoya"
   return myName

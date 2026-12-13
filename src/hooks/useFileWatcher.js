@@ -4,10 +4,10 @@
  * Uses event dispatch to coordinate with React components
  */
 
-import { useEffect, useCallback, useRef } from 'react'
+import { useEffect, useCallback, useRef } from "react"
 
 // Custom event for triggering auto-evaluation
-export const AUTO_EVALUATE_EVENT = 'auto-evaluate'
+export const AUTO_EVALUATE_EVENT = "auto-evaluate"
 
 const useFileWatcher = () => {
   const wsRef = useRef(null)
@@ -30,7 +30,7 @@ const useFileWatcher = () => {
    */
   const connectWebSocket = useCallback(() => {
     // Determine protocol based on current location
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:"
     const wsUrl = `${protocol}//localhost:3000`
 
     try {
@@ -46,59 +46,62 @@ const useFileWatcher = () => {
         try {
           const data = JSON.parse(event.data)
 
-          if (data.type === 'FILE_CHANGE') {
+          if (data.type === "FILE_CHANGE") {
             const { lessonId, exerciseFilename } = data
             // Trigger auto-evaluation via custom event
             handleAutoEvaluate(lessonId, exerciseFilename)
           }
         } catch (error) {
-          console.error('Error parsing WebSocket message:', error)
+          console.error("Error parsing WebSocket message:", error)
         }
       }
 
       wsRef.current.onerror = (error) => {
-        console.error('❌ WebSocket error:', error)
+        console.error("❌ WebSocket error:", error)
       }
 
       wsRef.current.onclose = () => {
         reconnectTimeoutRef.current = setTimeout(() => {
           connectWebSocket()
-        }, 2000)
+        }, 5000)
       }
     } catch (error) {
-      console.error('Error creating WebSocket:', error)
+      console.error("Error creating WebSocket:", error)
     }
   }, [])
 
   /**
    * Handle auto-evaluation using event-driven approach
    */
-  const handleAutoEvaluate = useCallback((lessonId, exerciseFilename) => {
-    if (evaluationInProgressRef.current) {
-      return
-    }
+  const handleAutoEvaluate = useCallback(
+    (lessonId, exerciseFilename) => {
+      if (evaluationInProgressRef.current) {
+        return
+      }
 
-    const currentPath = window.location.pathname
-    const isAlreadyOnLesson = currentPath.includes(`/exercises/${lessonId}`)
+      const currentPath = window.location.pathname
+      const isAlreadyOnLesson = currentPath.includes(`/exercises/${lessonId}`)
 
-    if (!isAlreadyOnLesson) {
-      return
-    }
+      if (!isAlreadyOnLesson) {
+        return
+      }
 
-    evaluationInProgressRef.current = true
-    clearPendingTimeouts()
+      evaluationInProgressRef.current = true
+      clearPendingTimeouts()
 
-    const dispatchEvaluateEvent = () => {
-      window.dispatchEvent(
-        new CustomEvent(AUTO_EVALUATE_EVENT, {
-          detail: { lessonId, exerciseFilename },
-        })
-      )
-      evaluationInProgressRef.current = false
-    }
+      const dispatchEvaluateEvent = () => {
+        window.dispatchEvent(
+          new CustomEvent(AUTO_EVALUATE_EVENT, {
+            detail: { lessonId, exerciseFilename },
+          }),
+        )
+        evaluationInProgressRef.current = false
+      }
 
-    dispatchEvaluateEvent()
-  }, [clearPendingTimeouts])
+      dispatchEvaluateEvent()
+    },
+    [clearPendingTimeouts],
+  )
 
   /**
    * Initialize WebSocket connection on mount
