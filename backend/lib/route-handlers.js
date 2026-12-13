@@ -17,9 +17,9 @@ import { runInternalLogicAnalysis } from "./internal-logic-runner.js"
 const sharedFolder = path.resolve("./src")
 const sharedVerificationFolder = path.resolve("./src")
 
-// Handlebars routes
+// Root route - just return a simple message since this is a backend API server
 router.get("/", (_, res) => {
-  res.render("home", { title: "Home Page" })
+  res.json({ message: "JS Trainer Backend API Server", status: "running" })
 })
 
 router.post("/api/evaluate-script", async (req, res) => {
@@ -46,8 +46,13 @@ router.post("/api/evaluate-script", async (req, res) => {
     // Run the Vitest tests for this exercise
     const testResults = await runExerciseTests(lessonFolder, ansFilename)
 
-    // Run internal logic analysis
-    const internalLogicResult = await runInternalLogicAnalysis(exerciseFile, lessonFolder, baseFileName)
+    let internalLogicResult = {
+      success: false,
+      hasInternalChecks: false,
+      error: 'Internal logic analysis temporarily disabled for debugging',
+    }
+    
+    // TODO: Re-enable after fixing restart issue
 
     // Format response for frontend
     const response = {

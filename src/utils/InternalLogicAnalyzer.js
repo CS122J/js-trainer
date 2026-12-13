@@ -4,7 +4,7 @@
  * Provides both structural verification and execution trace
  */
 
-import parser from '@babel/parser'
+import { parse } from '@babel/parser'
 import traverse from '@babel/traverse'
 
 /**
@@ -13,14 +13,14 @@ import traverse from '@babel/traverse'
  */
 export function extractFunctionCode(sourceCode, functionName) {
   try {
-    const ast = parser.parse(sourceCode, {
+    const ast = parse(sourceCode, {
       sourceType: 'module',
       allowImportExportEverywhere: true,
     })
 
     let functionNode = null
 
-    traverse.default(ast, {
+    traverse(ast, {
       FunctionDeclaration(path) {
         if (path.node.id.name === functionName) {
           functionNode = path.node
@@ -71,11 +71,11 @@ export function analyzeFunctionStructure(functionCode) {
 
   try {
     // Parse as an expression to handle arrow functions
-    const ast = parser.parse(`(${functionCode})`, {
+    const ast = parse(`(${functionCode})`, {
       sourceType: 'module',
     })
 
-    traverse.default(ast, {
+    traverse(ast, {
       // Track variable declarations
       VariableDeclarator(path) {
         const name = path.node.id.name
@@ -265,8 +265,8 @@ export function validateStructuralChecks(analysis, checks) {
         case 'variable-declared':
           result.passed = check.name in analysis.variables
           result.message = result.passed
-            ? `✓ Variable '${check.name}' declared`
-            : `✗ Variable '${check.name}' not declared`
+            ? `Variable '${check.name}' declared`
+            : `Variable '${check.name}' not declared`
           break
 
         case 'variable-reassigned':
@@ -275,8 +275,8 @@ export function validateStructuralChecks(analysis, checks) {
           )
           result.passed = reassignments.length >= (check.minTimes || 1)
           result.message = result.passed
-            ? `✓ Variable '${check.name}' reassigned ${reassignments.length} time(s)`
-            : `✗ Variable '${check.name}' not reassigned enough times`
+            ? `Variable '${check.name}' reassigned ${reassignments.length} time(s)`
+            : `Variable '${check.name}' not reassigned enough times`
           break
 
         case 'has-console-log':
@@ -289,8 +289,8 @@ export function validateStructuralChecks(analysis, checks) {
             : analysis.consoleLogs
           result.passed = relevantLogs.length > 0
           result.message = result.passed
-            ? `✓ console.log called`
-            : `✗ console.log not found`
+            ? `console.log called`
+            : `console.log not found`
           break
 
         case 'loop-construct':
@@ -299,8 +299,8 @@ export function validateStructuralChecks(analysis, checks) {
           )
           result.passed = matchingLoops.length > 0
           result.message = result.passed
-            ? `✓ Uses ${check.required} loop`
-            : `✗ Must use ${check.required} loop (found ${
+            ? `Uses ${check.required} loop`
+            : `Must use ${check.required} loop (found ${
                 analysis.loops.map((l) => l.subtype).join(', ') || 'none'
               })`
           break
@@ -308,8 +308,8 @@ export function validateStructuralChecks(analysis, checks) {
         case 'has-return':
           result.passed = analysis.returnStatement !== null
           result.message = result.passed
-            ? `✓ Function returns a value`
-            : `✗ Function must return a value`
+            ? `Function returns a value`
+            : `Function must return a value`
           break
 
         case 'execution-order':
@@ -324,8 +324,8 @@ export function validateStructuralChecks(analysis, checks) {
             const returnLine = analysis.returnStatement.line
             result.passed = assignmentLines.some((line) => line < returnLine)
             result.message = result.passed
-              ? `✓ Variable reassigned before return`
-              : `✗ Variable must be reassigned before return`
+              ? `Variable reassigned before return`
+              : `Variable must be reassigned before return`
           }
           break
 

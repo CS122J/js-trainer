@@ -69,10 +69,6 @@ class FileWatcher {
       fullPath: exerciseInfo.fullPath,
     }
 
-    console.log(`📝 File changed: ${exerciseInfo.fullPath}`)
-    console.log(`📢 Broadcasting to ${this.wsServer.clients.size} clients`)
-
-    // Send to all connected WebSocket clients
     this.wsServer.clients.forEach((client) => {
       if (client.readyState === 1) { // OPEN
         client.send(JSON.stringify(event))
@@ -105,29 +101,24 @@ class FileWatcher {
 
     // Log when watcher is ready
     this.watcher.on('ready', () => {
-      console.log('🎯 File watcher is ready and listening for changes')
+      console.log('File watcher ready')
     })
 
     this.watcher.on('change', (filePath) => {
-      console.log(`🔍 File change detected: ${filePath}`)
       const exerciseInfo = this.parseFilePath(filePath)
 
       if (exerciseInfo) {
-        console.log(`✓ Matched exercise: ${exerciseInfo.exerciseFilename} in lesson ${exerciseInfo.lessonId}`)
-        // Debounce to handle rapid saves
         this.debounce(filePath, () => {
           this.broadcastFileChange(exerciseInfo)
-        }, 500)
-      } else {
-        console.log(`✗ File path did not match pattern (not lesson_XX/filename.js): ${filePath}`)
+        }, 2000)
       }
     })
 
     this.watcher.on('error', (error) => {
-      console.error('❌ File watcher error:', error)
+      console.error('File watcher error:', error)
     })
 
-    console.log('✅ File watcher started')
+    console.log('File watcher started')
   }
 
   /**
@@ -136,7 +127,7 @@ class FileWatcher {
   stop() {
     if (this.watcher) {
       this.watcher.close()
-      console.log('🛑 File watcher stopped')
+      console.log('File watcher stopped')
     }
   }
 }

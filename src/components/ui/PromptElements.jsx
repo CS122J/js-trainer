@@ -1,8 +1,9 @@
-import { useState, lazy, Suspense } from "react"
+import { useState, lazy, Suspense, useEffect, useCallback } from "react"
 import React from "react"
 import evaluateScript from "../../utils/evaluateScript"
 import { nanoid } from "nanoid"
 import AccordionItem from "./Accordion"
+import { AUTO_EVALUATE_EVENT } from "../../hooks/useFileWatcher"
 const currPathMinus3Levels = new URL(import.meta.url).pathname.replace(
   /\/[^/]*\/[^/]*\/[^/]*$/,
   "",
@@ -16,6 +17,7 @@ const getAnswer = async ({ lessonId, ansFilename }) => {
 const LessonWrapper = ({ lessonId, lessonTitle, items }) => {
   const [openItemId, setOpenItemId] = useState(null)
   const [previousItemId, setPreviousItemId] = useState(null)
+  const [autoEvaluateTrigger, setAutoEvaluateTrigger] = useState(null)
 
   const handleAccordionClick = (key) => {
     // Store previous item to reset its state
@@ -24,6 +26,22 @@ const LessonWrapper = ({ lessonId, lessonTitle, items }) => {
     }
     setOpenItemId(openItemId === key ? null : key)
   }
+
+  useEffect(() => {
+    const handleAutoEvaluateEvent = (event) => {
+      const { lessonId: targetLessonId, exerciseFilename } = event.detail
+
+      if (targetLessonId === lessonId) {
+        setOpenItemId(exerciseFilename)
+        setAutoEvaluateTrigger({ filename: exerciseFilename, timestamp: Date.now() })
+      }
+    }
+
+    window.addEventListener(AUTO_EVALUATE_EVENT, handleAutoEvaluateEvent)
+    return () => {
+      window.removeEventListener(AUTO_EVALUATE_EVENT, handleAutoEvaluateEvent)
+    }
+  }, [AUTO_EVALUATE_EVENT, lessonId])
 
   return (
     <>
@@ -48,7 +66,7 @@ const LessonWrapper = ({ lessonId, lessonTitle, items }) => {
           const ansFilename = item.props.ansFilename
           return (
             <AccordionItem
-              key={nanoid(5)}
+              key={ansFilename}
               ansFilename={ansFilename}
               title={item.props.title}
               isOpen={openItemId === ansFilename ? true : false}
@@ -56,7 +74,13 @@ const LessonWrapper = ({ lessonId, lessonTitle, items }) => {
               answer={item.props.answer}
               shouldResetState={previousItemId === ansFilename}
             >
-              <div className="mb-4">{item}</div>
+              <div className="mb-4">
+                {React.cloneElement(item, {
+                  shouldAutoEvaluate: autoEvaluateTrigger?.filename === ansFilename,
+                  autoEvaluateTrigger: autoEvaluateTrigger?.filename === ansFilename ? autoEvaluateTrigger : null,
+                  onAutoEvaluateComplete: () => setAutoEvaluateTrigger(null),
+                })}
+              </div>
             </AccordionItem>
           )
         })}
@@ -65,28 +89,69 @@ const LessonWrapper = ({ lessonId, lessonTitle, items }) => {
   )
 }
 
-const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
+const Prompt = ({ ansFilename, promptJSX, lessonId, shouldAutoEvaluate, autoEvaluateTrigger, onAutoEvaluateComplete }) => {
   const [evaluationResult, setEvaluationResult] = useState(null)
   const [hasEvaluated, setHasEvaluated] = useState(false)
   const [originalCode, setOriginalCode] = useState("")
   const [currentCode, setCurrentCode] = useState("")
 
-  const handleEvaluate = async () => {
-    // Reset and fetch new results
+  const handleEvaluate = useCallback(async () => {
     setHasEvaluated(false)
-    const result = await getAnswer({
-      ansFilename,
-      lessonId,
-    })
-    setEvaluationResult(result)
-    setHasEvaluated(true)
-  }
+    setEvaluationResult(null)
+    try {
+      const result = await getAnswer({
+        ansFilename,
+        lessonId,
+      })
+      setEvaluationResult(result)
+      setHasEvaluated(true)
+    } catch (error) {
+      console.error('Evaluation error:', error)
+      setHasEvaluated(false)
+    }
+  }, [ansFilename, lessonId])
+
+  // Scroll to evaluation button AFTER results are rendered to DOM
+  useEffect(() => {
+    if (hasEvaluated && evaluationResult) {
+      setTimeout(() => {
+        const evaluateBtn = document.querySelector(`[data-evaluate-btn="${ansFilename}"]`)
+        if (evaluateBtn) {
+          const rect = evaluateBtn.getBoundingClientRect()
+          const buttonTop = rect.top + window.scrollY
+          const topPadding = 100 // Space from top of viewport to button
+          const contentBelowNeeded = 500 // Show at least 500px of content below
+          
+          // Calculate scroll position to show button with padding and content below
+          const targetScroll = Math.max(
+            buttonTop - topPadding,
+            buttonTop + rect.height + contentBelowNeeded - window.innerHeight
+          )
+          
+          window.scrollTo({ top: targetScroll, behavior: 'smooth' })
+        }
+      }, 0)
+    }
+  }, [evaluationResult, hasEvaluated, ansFilename])
 
   const handleCodeChange = () => {
     // Clear evaluation results when code changes
     setHasEvaluated(false)
     setEvaluationResult(null)
   }
+
+  // Handle auto-evaluation when triggered by file watcher
+  useEffect(() => {
+    if (shouldAutoEvaluate && autoEvaluateTrigger) {
+      handleEvaluate().then(() => {
+        if (onAutoEvaluateComplete) {
+          onAutoEvaluateComplete()
+        }
+      }).catch((error) => {
+        console.error('Error in auto-evaluation:', error)
+      })
+    }
+  }, [autoEvaluateTrigger, handleEvaluate, onAutoEvaluateComplete, ansFilename, shouldAutoEvaluate])
 
   return (
     <>
@@ -109,10 +174,10 @@ const Prompt = ({ ansFilename, promptJSX, lessonId }) => {
               log={evaluationResult.log}
               testResults={evaluationResult}
             />
+            <TestResultsCard testResults={evaluationResult} />
             {evaluationResult.internalLogic && (
               <InternalLogicCard internalLogic={evaluationResult.internalLogic} />
             )}
-            <TestResultsCard testResults={evaluationResult} />
           </div>
         </Suspense>
       )}
@@ -130,6 +195,18 @@ const CodeExample = ({ children }) => {
       </div>
     </>
   )
+}
+
+/**
+ * Capitalize first word of test name, preserving JS keywords and variable names
+ * Examples:
+ *   "should be defined" -> "Should be defined"
+ *   "myName should not be undefined" -> "MyName should not be undefined"
+ */
+function capitalizeTestName(name) {
+  if (!name) return name
+  // Capitalize first character, rest stays the same
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
 const OutputToHTML = ({ answer, log, testResults }) => {
@@ -195,7 +272,7 @@ const TestResultsCard = ({ testResults }) => {
   const allPassed = testResults.passed
 
   return (
-    <div className={`bg-white border-2 shadow rounded-lg p-4 ${
+    <div className={`bg-white border-2 shadow rounded-lg p-4 mb-4 ${
       allPassed ? 'border-green-500' : 'border-red-500'
     }`}>
       <h3 className={`text-lg font-bold mb-3 ${
@@ -215,7 +292,7 @@ const TestResultsCard = ({ testResults }) => {
               <p className={`font-medium ${
                 test.passed ? 'text-green-700' : 'text-red-700'
               }`}>
-                {test.name}
+                {capitalizeTestName(test.name)}
               </p>
               {test.error && (
                 <p className="text-red-600 text-sm mt-1 font-mono bg-red-50 p-2 rounded">
@@ -235,8 +312,8 @@ const TestResultsCard = ({ testResults }) => {
             : 'text-red-700'
         }`}>
           {allPassed
-            ? `✓ All ${testResults.totalTests} tests passed!`
-            : `✗ ${testResults.failedTests} of ${testResults.totalTests} tests failed`
+            ? `All ${testResults.totalTests} tests passed!`
+            : `${testResults.failedTests} of ${testResults.totalTests} tests failed`
           }
         </p>
       </div>
@@ -252,6 +329,16 @@ const InternalLogicCard = ({ internalLogic }) => {
   const allChecksPassed = internalLogic.checks.every((c) => c.passed)
   const passedCount = internalLogic.checks.filter((c) => c.passed).length
   const totalCount = internalLogic.checks.length
+
+  /**
+   * Remove leading checkmark or x from message
+   * "✓ Variable declared" -> "Variable declared"
+   * "✗ Variable not found" -> "Variable not found"
+   */
+  function cleanMessage(message) {
+    if (!message) return message
+    return message.replace(/^[✓✗]\s*/, '')
+  }
 
   return (
     <div className={`bg-white border-2 shadow rounded-lg p-4 ${
@@ -275,7 +362,7 @@ const InternalLogicCard = ({ internalLogic }) => {
               <p className={`font-medium ${
                 check.passed ? 'text-blue-700' : 'text-orange-700'
               }`}>
-                {check.message}
+                {cleanMessage(check.message)}
               </p>
             </div>
           </div>
@@ -309,8 +396,8 @@ const InternalLogicCard = ({ internalLogic }) => {
             : 'text-orange-700'
         }`}>
           {allChecksPassed
-            ? `✓ All ${totalCount} checks passed!`
-            : `✗ ${totalCount - passedCount} of ${totalCount} checks failed`
+            ? `All ${totalCount} checks passed!`
+            : `${totalCount - passedCount} of ${totalCount} checks failed`
           }
         </p>
       </div>

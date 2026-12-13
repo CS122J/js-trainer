@@ -1,5 +1,4 @@
 import express from "express"
-import { engine } from "express-handlebars"
 import cors from "cors"
 import { WebSocketServer } from "ws"
 import { createServer } from "http"
@@ -19,18 +18,6 @@ app.use(
 )
 
 app.use(express.json())
-
-// Set up Handlebars
-app.engine(
-  "hbs",
-  engine({
-    extname: "hbs",
-    defaultLayout: "main",
-    layoutsDir: new URL("./views/layouts", import.meta.url).pathname,
-  }),
-)
-app.set("view engine", "hbs")
-app.set("views", new URL("./views", import.meta.url).pathname)
 
 // Use the router
 app.use(router)
@@ -87,10 +74,18 @@ server.listen(port, async () => {
 
 // Graceful shutdown
 process.on("SIGTERM", () => {
-  console.log("SIGTERM received, shutting down gracefully...")
+  console.log("Shutting down gracefully...")
   fileWatcher.stop()
+  
+  const shutdownTimeout = setTimeout(() => {
+    console.warn("Graceful shutdown timeout, forcing exit")
+    process.exit(1)
+  }, 10000)
+  
   wss.close(() => {
+    clearTimeout(shutdownTimeout)
     server.close(() => {
+      clearTimeout(shutdownTimeout)
       process.exit(0)
     })
   })
