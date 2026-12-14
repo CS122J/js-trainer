@@ -37,8 +37,7 @@ wss.on("connection", (ws) => {
 
   ws.on("message", (message) => {
     try {
-      const data = JSON.parse(message)
-      console.log("📨 Client message:", data.type)
+      JSON.parse(message)
     } catch (error) {
       console.error("Error parsing WebSocket message:", error)
     }
@@ -74,11 +73,9 @@ server.listen(port, async () => {
 
 // Graceful shutdown
 process.on("SIGTERM", () => {
-  console.log("Shutting down gracefully...")
   fileWatcher.stop()
   
   const shutdownTimeout = setTimeout(() => {
-    console.warn("Graceful shutdown timeout, forcing exit")
     process.exit(1)
   }, 10000)
   
@@ -89,21 +86,4 @@ process.on("SIGTERM", () => {
       process.exit(0)
     })
   })
-})
-
-// Handle unhandled rejections - log and continue
-process.on("unhandledRejection", (reason, promise) => {
-  console.error("🔴 Unhandled Rejection at:", promise, "reason:", reason)
-  if (reason && reason.stack) {
-    console.error(reason.stack)
-  }
-})
-
-// Handle uncaught exceptions - log and exit gracefully
-process.on("uncaughtException", (error) => {
-  console.error("🔴 Uncaught Exception:", error)
-  if (error && error.stack) {
-    console.error(error.stack)
-  }
-  process.exit(1)
 })

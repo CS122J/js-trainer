@@ -121,7 +121,6 @@ export async function runInternalLogicAnalysis(exerciseFile, lessonFolder, ansFi
         const functionRef = exerciseModule[functionName]
 
         if (!functionRef) {
-          console.error(`[ERROR] Function '${functionName}' not found in exercise file`)
           return {
             success: false,
             hasInternalChecks: true,
@@ -162,8 +161,6 @@ export async function runInternalLogicAnalysis(exerciseFile, lessonFolder, ansFi
     // Race both promises
     return await Promise.race([analysisPromise, timeoutPromise])
   } catch (error) {
-    console.error(`[ERROR] Internal logic analysis failed:`, error.message)
-    
     // Ensure console methods are always restored even if analysis fails
     if (previousConsoleLog && console.log !== previousConsoleLog) {
       console.log = previousConsoleLog

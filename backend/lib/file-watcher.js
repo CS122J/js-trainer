@@ -80,8 +80,6 @@ class FileWatcher {
    * Start watching the exercises directory
    */
   start() {
-    console.log(`👁️  Starting file watcher for: ${EXERCISES_DIR}`)
-
     // Fallback: watch the entire directory recursively instead of using glob
     this.watcher = chokidar.watch(
       EXERCISES_DIR,
@@ -99,11 +97,6 @@ class FileWatcher {
       }
     )
 
-    // Log when watcher is ready
-    this.watcher.on('ready', () => {
-      console.log('File watcher ready')
-    })
-
     this.watcher.on('change', (filePath) => {
       const exerciseInfo = this.parseFilePath(filePath)
 
@@ -117,8 +110,6 @@ class FileWatcher {
     this.watcher.on('error', (error) => {
       console.error('File watcher error:', error)
     })
-
-    console.log('File watcher started')
   }
 
   /**
@@ -127,7 +118,6 @@ class FileWatcher {
   stop() {
     if (this.watcher) {
       this.watcher.close()
-      console.log('File watcher stopped')
     }
   }
 }
