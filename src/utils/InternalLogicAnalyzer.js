@@ -230,11 +230,9 @@ export function traceExecution(func) {
   const originalLog = console.log
   const logs = []
   
-  // Create a wrapper function that always has proper state
+  // Create a wrapper function that captures without printing
   const tracingLog = (...args) => {
     logs.push(args.map((arg) => String(arg)).join(' '))
-    // Always use the original log reference, not the potentially modified console.log
-    originalLog.apply(console, args)
   }
 
   try {
