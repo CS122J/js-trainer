@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start:frontend": "vite --host",
-    "start:backend": "node --watch ./backend/server.js",
+    "start:backend": "node --watch --watch-path=./backend ./backend/server.js",
     "start": "concurrently \"npm run start:frontend\" \"npm run start:backend\"",
     "setup": "npm install && npm --prefix backend install",
     "dev": "vite",
