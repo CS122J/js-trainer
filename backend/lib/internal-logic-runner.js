@@ -108,39 +108,40 @@ export async function runInternalLogicAnalysis(exerciseFile, lessonFolder, ansFi
         // Get the function reference by dynamically importing the exercise
         const functionName = getFunctionName(ansFilename)
         
-        // Ensure console methods are properly restored before importing
-        // This prevents state leakage from previous evaluations
-        if (console.log !== previousConsoleLog) {
-          console.log = previousConsoleLog
-        }
-        if (console.error !== previousConsoleError) {
-          console.error = previousConsoleError
-        }
+        // Hook console.log BEFORE importing to suppress any output during module initialization
+        const originalConsoleLog = console.log
+        console.log = () => {} // Silently discard all console.log calls during import
         
-        const exerciseModule = await dynamicImport(exerciseFile)
-        const functionRef = exerciseModule[functionName]
+        try {
+          const exerciseModule = await dynamicImport(exerciseFile)
+          const functionRef = exerciseModule[functionName]
 
-        if (!functionRef) {
-          return {
-            success: false,
-            hasInternalChecks: true,
-            error: `Function '${functionName}' not found in exercise file`,
+          if (!functionRef) {
+            console.log = originalConsoleLog // Restore before returning
+            return {
+              success: false,
+              hasInternalChecks: true,
+              error: `Function '${functionName}' not found in exercise file`,
+            }
           }
-        }
 
-        // Run the analysis
-        const result = await evaluateInternalLogic(
-          sourceCode,
-          functionName,
-          functionRef,
-          internalChecks,
-          prompt
-        )
+          // Run the analysis (which has its own console.log hooking)
+          const result = await evaluateInternalLogic(
+            sourceCode,
+            functionName,
+            functionRef,
+            internalChecks,
+            prompt
+          )
 
-        return {
-          success: result.success,
-          hasInternalChecks: true,
-          analysis: result,
+          return {
+            success: result.success,
+            hasInternalChecks: true,
+            analysis: result,
+          }
+        } finally {
+          // Restore console.log after import completes
+          console.log = originalConsoleLog
         }
       } finally {
         // Ensure console methods are always restored, even on error
