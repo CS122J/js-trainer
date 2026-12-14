@@ -93,11 +93,17 @@ process.on("SIGTERM", () => {
 
 // Handle unhandled rejections - log and continue
 process.on("unhandledRejection", (reason, promise) => {
-  console.error("Unhandled Rejection at:", promise, "reason:", reason)
+  console.error("🔴 Unhandled Rejection at:", promise, "reason:", reason)
+  if (reason && reason.stack) {
+    console.error(reason.stack)
+  }
 })
 
 // Handle uncaught exceptions - log and exit gracefully
 process.on("uncaughtException", (error) => {
-  console.error("Uncaught Exception:", error)
+  console.error("🔴 Uncaught Exception:", error)
+  if (error && error.stack) {
+    console.error(error.stack)
+  }
   process.exit(1)
 })
